@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From boot to remote desktop · G-Connect Host</title>
+  <style>
+    :root { color-scheme: light dark; --ink: #152434; --muted: #536577; --link: #005b9c; --rule: #c8d5df; --paper: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #edf2f8; --muted: #adbed1; --link: #8ccaff; --rule: #364757; --paper: #10171f; }
+    }
+    body { margin: auto; padding: 2rem clamp(1rem,5vw,3rem) 4rem; max-width: 72ch;
+      background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui,sans-serif; overflow-wrap: anywhere; }
+    h1, h2 { line-height: 1.2; text-wrap: balance; }
+    h1 { margin: .6rem 0 1rem; font-size: clamp(1.8rem,6vw,2.4rem); }
+    h2 { margin: 2rem 0 .7rem; border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: 1.3rem; }
+    header, footer { font-size: .91rem; color: var(--muted); }
+    footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+    a { color: var(--link); text-underline-offset: .16em; }
+    a:focus-visible { outline: 2px solid; outline-offset: 3px; }
+    ul, ol { padding-inline-start: 1.35rem; }
+    li + li { margin-top: .55rem; }
+    dt { font-weight: 650; margin-top: 1rem; }
+    dd { margin: .15rem 0 .8rem; }
+  </style>
+</head>
+<body>
+  <header>G-Connect Host · Agreed v1 design · <time datetime="2026-12-24">24 December 2026</time></header>
+  <main>
+    <h1>From boot to remote desktop</h1>
+    <p>After a restart, someone using a paired client should be able to find the
+      computer at its login screen. Until a client asks for a session, capture,
+      encoding and remote input stay off. The computer can always boot and accept
+      local login without G-Connect.</p>
+
+    <h2 id="identity">Account and device identity</h2>
+    <p>An account is a group of enrolled devices. Each client keeps its own
+      credentials and a local device list. A trusted owner can approve another
+      client. A person at the host can pair a replacement if all clients are lost.
+      Enrollment and updates travel between devices when they can communicate.</p>
+    <p>Group installations under one computer in the client. Give each installation
+      its own identity, permissions and fresh boot identifier. Verify both ends of
+      a connection against the pairing record before disclosing system details
+      or accepting input. A PeerJS ID only tells a client where to connect.</p>
+    <p>The host enforces its current grants on every sensitive action. Separate
+      status, viewing, control, OS login, boot selection, restart and enrollment.
+      A grant to one installation never authorizes another by itself. Once a
+      revocation reaches a host, end any access it removes. Offline hosts cannot
+      receive revocations immediately.</p>
+
+    <h2 id="boot">Boot and login</h2>
+    <ol>
+      <li>Start a small service independently of the graphical session. Register
+        with the signaling service when networking is ready. Retry with bounded
+        backoff. Leave the local login screen responsive throughout.</li>
+      <li>After mutual authentication, report the computer, installation,
+        boot identifier, lock state and permitted actions. With no online client,
+        keep the computer locked. There is no cloud queue in v1.</li>
+      <li>Accept a login request only for the verified installation, boot and
+        OS user. Require a fresh, expiring authorization for this connection.
+        Reject replays, including requests from a previous boot. Cancel the
+        attempt if a local user signs in, the target changes or the client leaves.</li>
+      <li>Use automatic login only when enabled in advance for that installation
+        and user and permitted for the requesting client. Otherwise, relay the
+        operating system's prompts over the authenticated, encrypted session.
+        Never persist, queue or log a password. Let the OS enforce retries,
+        additional prompts and account restrictions.</li>
+      <li>Use a narrow OS integration for the greeter or session lock. Starting
+        a desktop session, unlocking one and unlocking an encrypted disk are
+        different operations. Pre-boot disk unlock is outside v1.</li>
+      <li>After successful login, start only the requested desktop capabilities.
+        Stop capture, encoding and input when the session ends. Return to the
+        lightweight service. Support local termination at all times.</li>
+    </ol>
+
+    <h2 id="guest">One-time support</h2>
+    <p>Temporary mode runs in the existing desktop without installing a boot
+      service or enrolling the guest. Offer a short code or a link containing
+      a single-use invitation in its URL fragment. Keep the invitation in memory
+      for up to two minutes. Limit code attempts, expire unanswered requests
+      and require the person at the host to approve the guest and access level.</p>
+    <p>Consume the invitation before granting access so two simultaneous joins
+      cannot both win. Restrict the guest to viewing or controlling the current
+      desktop. Stop on logout, lock, local cancellation or session termination.
+      Reconnecting after termination requires a new invitation.</p>
+
+    <h2 id="switch">Switching operating systems</h2>
+    <p>Use the planned <a href="https://github.com/smart-boot-menu/sbm-agent">Smart Boot Menu agent</a>
+      for boot policy and one-time selections. Until the integration is available,
+      leave these actions unavailable. The network service must never accept
+      arbitrary firmware paths, shell commands or raw boot arguments.</p>
+    <ol>
+      <li>Advertise only the targets the current machine and policy allow,
+        including SBM Recovery when available.</li>
+      <li>Check restart permission, active work and local inhibitors. Obtain
+        explicit confirmation before staging a one-time selection and asking
+        the OS to restart gracefully. Report staging and restart separately.</li>
+      <li>When a destination comes online, authenticate it independently. Match
+        its installation and boot attempt to the selection before reporting
+        success. If another OS starts, report the mismatch and stop. Never
+        initiate another restart automatically.</li>
+      <li>If the client closes, keep any already staged selection. The new
+        installation stays locked. Recovery keeps remote control off until a
+        client establishes a new, authorized session.</li>
+    </ol>
+
+    <h2 id="transport">Connection and memory budget</h2>
+    <p>Follow the <a href="https://github.com/0SFS/rc/blob/main/docs/phone-controller.md">0SFS pairing model</a>.
+      Use <a href="https://peerjs.com/client/faq">PeerJS signaling</a> and WebRTC
+      with STUN to try a direct connection. Make signaling configurable.
+      If the network requires a relay, support a separately configured
+      <a href="https://webrtc.org/getting-started/turn-server">TURN server</a>.
+      Bind the authenticated identities to the actual connection. Never send
+      credentials or screen contents through signaling.</p>
+    <p>Evaluate <a href="https://github.com/LewisOrton/tailremote/blob/v2.4.0/tailrtc/README.md">TailRTC</a>
+      as an on-demand H.264 engine. It has no built-in TURN allocation support.
+      Test interoperability with a viewer that supplies a relay candidate and
+      verify the selected path. Follow the
+      <a href="https://github.com/LewisOrton/tailremote/blob/v2.4.0/SECURITY.md">upstream security guidance</a>
+      and keep the Direct Mode HTTP endpoint off the public internet.</p>
+
+    <h2 id="acceptance">Checks before release</h2>
+    <ul>
+      <li>Boot with no network, no client and a client already waiting. Verify
+        local login works and presence alone never signs anyone in.</li>
+      <li>Reject stale or duplicated requests, an invitation reused after
+        disconnect, and guest attempts to change boot or login settings.</li>
+      <li>Test both login paths and a failed or redirected boot. Check that
+        neither a stale authorization nor a password reaches the next boot.</li>
+      <li>Exercise direct, relay-only and unreachable networks with the native
+        and web clients. Verify loss of signaling and loss of the session
+        separately.</li>
+      <li>Measure idle CPU, wakeups, private memory and proportional memory
+        for all host processes before a session, during streaming and after
+        disconnect. Confirm the media worker exits and resources are released.</li>
+    </ul>
+  </main>
+  <footer><a href="../../README.md">Project overview</a> · <a href="../../NOTICE">License notice</a></footer>
+</body>
+</html>
