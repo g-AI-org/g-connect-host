@@ -45,6 +45,6 @@ is required. An optional cloud service is deferred.
 
 ## License
 
-This project uses [g-licence](https://github.com/g-AI-org/g-licence/tree/4216fd8dd03ab64440653751c7cf1fc0c03fd164).
+This project uses [g-licence](https://github.com/g-AI-org/g-licence/tree/577228965a57c1b1e7edf561ed33ebb347a80cdc).
 The [notice](NOTICE) applies [AGPL-3.0-only](LICENSE) to original work.
 The [commercial policy](COMMERCIAL_LICENSE.md) is voluntary.
