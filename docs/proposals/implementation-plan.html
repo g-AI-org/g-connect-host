@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>G-Connect v1 · Implementation plan</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fff; --ink: #142838; --sub: #4e6370; --line: #d7e2e5;
+      --link: #006b64; --panel: #f0f7f6; --soft: #f5f7f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #10181d; --ink: #ebf2f4; --sub: #acc0ca; --line: #33464f;
+        --link: #6edacc; --panel: #162c2c; --soft: #1a252c;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { max-width: 56rem; margin: auto; padding: 2rem clamp(1rem,4vw,3.25rem) 3rem;
+      color: var(--ink); background: var(--paper); font: 1rem/1.6 system-ui,sans-serif; overflow-wrap: anywhere; }
+    header, footer, .depends, .meta { font-size: .87rem; color: var(--sub); }
+    header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+    h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+    h1 { font-size: clamp(2rem,5.2vw,3rem); letter-spacing: -.035em; margin: .9rem 0; }
+    h2 { margin: 2.1rem 0 .8rem; font-size: 1.36rem; letter-spacing: -.015em; }
+    p { margin: .6rem 0; }
+    a { color: var(--link); text-underline-offset: .18em; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+    nav { display: flex; flex-wrap: wrap; column-gap: 1.1rem; row-gap: .3rem; font-size: .9rem; margin: 1.25rem 0; }
+    li + li { margin-top: .5rem; }
+    ol, ul { padding-inline-start: 1.35rem; }
+    ol li::marker, .number { font-weight: 700; color: var(--link); font-variant-numeric: tabular-nums; }
+    .number { white-space: nowrap; flex-shrink: 0; }
+    .lead { font-size: 1.1rem; max-width: 66ch; }
+    .first, .pass { border-left: 3px solid var(--link); padding: .75rem 1rem; background: var(--panel); }
+    .first { margin: 1.25rem 0; }
+    .first p { margin: 0; }
+    .roadmap { margin: .9rem 0 2rem; padding: 0; list-style: none; }
+    .roadmap > li { margin: 0; border-top: 1px solid var(--line); padding: 1.15rem 0; }
+    .roadmap > li:last-child { border-bottom: 1px solid var(--line); }
+    h3 { display: flex; align-items: flex-start; gap: .8rem; font-size: 1.13rem; margin: 0; }
+    .depends { margin: .35rem 0 .6rem; }
+    summary { cursor: pointer; color: var(--link); font-weight: 600; padding: .32rem 0; width: fit-content; }
+    details[open] { margin-bottom: .2rem; }
+    dt { margin: .7rem 0 .1rem; font-weight: 650; }
+    dd { margin: 0 0 .7rem; }
+    .pass { margin-top: 1rem; font-size: .95rem; }
+    .budgets { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+    .budgets div { padding: .85rem; background: var(--soft); border-radius: .5rem; }
+    .budgets dt { margin: 0; font-size: .87rem; color: var(--sub); }
+    .budgets dd { font-size: 1.12rem; font-weight: 650; margin: 0; }
+    code { font-size: .92em; }
+    footer { margin-top: 2.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    @media print {
+      body { max-width: none; font-size: 10.5pt; padding: 0; }
+      nav, summary { display: none; }
+      details::details-content { display: block; content-visibility: visible; }
+      h2, h3, dt { break-after: avoid; }
+      .pass, .budgets { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header id="top">
+    <strong>G-Connect · Linux host / macOS / web</strong>
+    <span>Draft · <time datetime="2026-12-24">24 December 2026</time></span>
+  </header>
+  <main>
+    <h1>Implementation plan for v1</h1>
+    <p class="lead">Start with a read-only connection from outside the LAN. A paired Mac
+      or browser should show which operating system booted and whether it is locked.
+      Verify that before enabling remote input, login or restart.</p>
+    <nav aria-label="Plan sections">
+      <a href="#start">First changes</a>
+      <a href="#milestones">Milestones</a>
+      <a href="#transport">Network tests</a>
+      <a href="#idle">Idle targets</a>
+      <a href="#decisions">Integration decisions</a>
+    </nav>
+    <aside class="first">
+      <p><strong>First usable preview · Milestones 01–03</strong><br>
+        A paired owner or approved guest can use an existing desktop from a Mac or browser.
+        Remote OS login and restart remain unavailable until their integrations pass independent checks.</p>
+    </aside>
+    <p>Follow the agreed <a href="v1.html">host behavior</a> and
+      <a href="https://github.com/g-AI-org/g-connect-client/blob/main/docs/proposals/v1.html">client flows</a>.
+      V1 has no G-Connect account server, offline mailbox, VPN or Firebase dependency.
+      Internet connections still use signaling and STUN. Users can configure a TURN relay where necessary.
+      If no authorized client is present at boot, the computer stays locked.</p>
+
+    <h2 id="start">First three changes</h2>
+    <p>Use the same examples to test the Linux service and both clients.
+      The technology choices and numerical targets are proposals.</p>
+    <ol>
+      <li><strong>Define one session contract in the host repository.</strong>
+        Put versioned messages, examples and expected outcomes under <code>protocol/v1/</code>.
+        Include a machine grouping, installation ID, boot ID, request ID, negotiated
+        capabilities, grant revision, lock state and explicit failure reasons.
+        Pair this with a fake host, a controllable clock and synthetic credentials.
+        Demonstrate a valid status exchange, revoked access, a duplicate request and a stale boot.</li>
+      <li><strong>Build both clients against that contract.</strong>
+        In <code>g-connect-client</code>, use <code>macos/</code> for SwiftUI and
+        <code>web/</code> for the static TypeScript client. Pin the host fixtures to a
+        reviewed commit. Test the same state transitions in both builds, including
+        last-seen data, a signaling outage, a locked OS and a suspended browser tab.
+        Keep unsupported controls disabled.</li>
+      <li><strong>Replace the fake status source.</strong>
+        Use a local PeerServer to introduce
+        the Rust service and each client. Repeat from two independent networks. Exercise enrollment, reconnect and revocation
+        with status permission alone. Collect the first idle measurements before adding media.</li>
+    </ol>
+
+    <h2 id="milestones">Milestones and acceptance checks</h2>
+    <p class="meta">Open each milestone for its tasks. Login can proceed alongside guest support
+      after the desktop works. Simulated boot tests can begin once the identity model is stable.</p>
+    <ol class="roadmap">
+      <li id="milestone-01">
+        <h3><span class="number">01</span> Pair once and see which OS booted</h3>
+        <p class="depends">Start here</p>
+        <p>
+          Open the Mac app or website and see “Arch Linux · Locked” from a verified host.
+          Closing either client leaves the machine locked.
+        </p>
+        <details open>
+          <summary>Implementation tasks for boot status</summary>
+          <dl>
+            <dt>Host</dt>
+            <dd>
+              Create a Rust workspace with a testable session model, a non-root systemd service
+              and a local pairing command. Store a stable identity per installation, a machine ID
+              for grouping and host-enforced grants. Refresh the boot identifier on an OS boot. A
+              daemon restart invalidates sessions without claiming a new boot.
+            </dd>
+            <dt>Clients</dt>
+            <dd>
+              Start a SwiftUI Mac app and a static TypeScript web app. Enroll each from a trusted
+              local display or an authorized owner device. Use Keychain on the Mac and an
+              origin-bound, non-exportable key in the browser. Require fresh pairing if that key
+              is lost. Both clients read the same versioned status and error examples.
+            </dd>
+            <dt>Connection</dt>
+            <dd>
+              Register an opaque routing ID over outbound signaling. Try the locally known
+              installations when a client opens. Authenticate both endpoints and bind their
+              identities to the connection before disclosing status. Treat the PeerJS ID as a
+              routing address only. Retry offline hosts with backoff only while requested.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          Test both startup orders, daemon restart, lost signaling, forged status, changed
+          host identity and a revoked client. An unpaired device sees no OS details. Neither a
+          status check nor a pending connection can start login or media.
+        </p>
+      </li>
+      <li id="milestone-02">
+        <h3><span class="number">02</span> Connect to an existing desktop across networks</h3>
+        <p class="depends">Requires 01</p>
+        <p>
+          View a live Wayland desktop from a different network, request control and
+          disconnect. Confirm the host returns to idle.
+        </p>
+        <details>
+          <summary>Implementation tasks for remote desktop</summary>
+          <dl>
+            <dt>Transport</dt>
+            <dd>
+              Reproduce H.264 video and control with synthetic frames first. Test a direct route
+              and a forced TURN route from both clients. Verify the selected candidate pair for
+              each connection, including a separate media connection. Use the result to select the
+              media engine before integrating screen capture.
+            </dd>
+            <dt>Host</dt>
+            <dd>
+              Launch an unprivileged worker in the authorized graphical session. Try Labwc capture
+              and input with local consent, then VA-API H.264 on Intel HD 4000. Report unsupported
+              paths and negotiate a lower-cost mode when needed. No compositor access belongs in
+              the boot service.
+            </dd>
+            <dt>Clients</dt>
+            <dd>
+              Render view-only first. Add an explicit control grant, reliable key and button
+              transitions, latest-position pointer updates and a visible stop action at both ends.
+              Release held inputs on focus loss or disconnect. Bind any new media transport to the
+              verified control session.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          Use a Mac and a real browser on separate networks. Run direct, relay-only and
+          blocked cases. Prove view-only rejects input at the host, a local stop ends access,
+          lock stops capture and the worker exits after disconnect.
+        </p>
+      </li>
+      <li id="milestone-03">
+        <h3><span class="number">03</span> Support a guest without installing a service</h3>
+        <p class="depends">Requires 02</p>
+        <p>
+          Run the temporary host, share one invitation and let a guest join from the app or a
+          browser without an account.
+        </p>
+        <details>
+          <summary>Implementation tasks for one-time help</summary>
+          <dl>
+            <dt>Host</dt>
+            <dd>
+              Start in the current user session without boot registration. Issue a two-minute
+              invitation in memory. For a short code, separate the routing hint from proof of
+              access, limit attempts and require a local identity check. For a link, keep the
+              high-entropy secret in the URL fragment.
+            </dd>
+            <dt>Clients</dt>
+            <dd>
+              Handle pasted codes and prefilled links. Remove the secret from browser history
+              immediately. Let the host user verify who is joining and grant viewing or control.
+              Consume the invitation atomically when granting a session. Never add the guest to
+              trusted devices.
+            </dd>
+            <dt>Limits</dt>
+            <dd>
+              Deny enrollment, login, boot and restart through the G-Connect protocol. Explain
+              that desktop control still allows actions available to the local user. End sharing
+              on lock, logout, local cancellation or disconnect. Show the guest why access ended.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          Race two joiners, try an expired invitation and reconnect after termination. At most
+          one approved guest enters. Verify that temporary mode leaves no service, reusable
+          grant, secret in logs or invitation in browsing history.
+        </p>
+      </li>
+      <li id="milestone-04">
+        <h3><span class="number">04</span> Reach a locked computer before desktop startup</h3>
+        <p class="depends">Requires 01 and 02</p>
+        <p>
+          Choose Connect on a paired device. Complete the OS prompt live, or use automatic
+          login only where the owner configured it.
+        </p>
+        <details>
+          <summary>Implementation tasks for login</summary>
+          <dl>
+            <dt>Host</dt>
+            <dd>
+              Prototype separately against a simulated greeter and a simulated session locker.
+              Then use a supported local integration for each real path. Keep the network process
+              unprivileged. A narrowly scoped helper must verify the seat, user, client grant and
+              current boot before requesting OS authentication.
+            </dd>
+            <dt>Clients</dt>
+            <dd>
+              Show verified computer, installation and OS user before any prompt. Carry the OS
+              conversation over the authenticated session, including additional prompts and
+              cancellation. Never log, save or queue a password, or send it through signaling. Add
+              opt-in automatic login only after manual login passes.
+            </dd>
+            <dt>Authorization</dt>
+            <dd>
+              A live request must be fresh, single-use and bound to this client, installation, OS
+              user, boot and session. Absence of a client, discovery alone and a stale waiting
+              request leave the host locked. If a local login wins, cancel the remote attempt. No
+              disk unlock in v1.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          In a dedicated test setup, exercise cold login and an existing locked session
+          separately. Test wrong credentials, client loss, replay, local login, timeout,
+          logout and a disabled automatic-login grant. Confirm local password login still
+          works offline.
+        </p>
+      </li>
+      <li id="milestone-05">
+        <h3><span class="number">05</span> Follow a one-time boot into another OS or Recovery</h3>
+        <p class="depends">Simulate after 01 · live after 04 and SBM support</p>
+        <p>
+          Choose a permitted target, confirm the restart and see the destination verify
+          itself. Closing the client leaves the staged selection intact and the new boot
+          locked.
+        </p>
+        <details>
+          <summary>Implementation tasks for OS switching</summary>
+          <dl>
+            <dt>Adapter</dt>
+            <dd>
+              Start with a fake Smart Boot Menu agent that lists allowed targets, stages one
+              selection, reports the attempt identifier and returns the actual outcome. Keep real
+              controls disabled until the agent supports the operation and reports are
+              trustworthy.
+            </dd>
+            <dt>Host</dt>
+            <dd>
+              Check separate selection and restart permissions, current work and OS inhibitors.
+              Require an explicit confirmation for the selected target. Report staging and restart
+              independently. If restart fails after staging, expose the outstanding selection and
+              offer cancellation only when supported.
+            </dd>
+            <dt>Clients</dt>
+            <dd>
+              Hold the requested destination and any follow-up intent in the initiating client.
+              Match the new installation and exact boot attempt, then reauthenticate before asking
+              for login. Discard pending login when the client closes. On browser resume, refresh
+              host state and ask again. Recovery has its own permissions. On mismatch or timeout,
+              show the last confirmed step and stop.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          Simulate a wrong OS, stale boot report, blocked reboot, disconnection after staging
+          and Recovery without a client. No second automatic restart. Reserve real boot tests
+          for a dedicated machine with local recovery available.
+        </p>
+      </li>
+      <li id="milestone-06">
+        <h3><span class="number">06</span> Package and verify the complete user journey</h3>
+        <p class="depends">Requires the features being released</p>
+        <p>
+          Reproduce pairing, help, disconnection and recovery from clean installations. Show
+          exactly which capabilities each build supports.
+        </p>
+        <details>
+          <summary>Implementation tasks for release</summary>
+          <dl>
+            <dt>Distribution</dt>
+            <dd>
+              Build separate installed and temporary Linux entry points, a signed native Mac app
+              and a static HTTPS client. Keep temporary support free of permanent services.
+              Package the license, dependency notices and a link to matching source. Exercise
+              update, rollback, removal and local unpairing.
+            </dd>
+            <dt>Parity</dt>
+            <dd>
+              Run the same permission and connection scenarios on the Mac app, Safari and a
+              Chromium browser. Reject incompatible protocol versions before requesting any
+              privilege. Test a fresh browser profile, suspended tab, changed network, revoked
+              access, signaling outage and loss of the initiating client.
+            </dd>
+            <dt>Release decision</dt>
+            <dd>
+              Ship an existing-desktop preview after 03 if 04 or 05 depends on unfinished
+              integrations. Label unsupported functions explicitly. Approve full v1 only after
+              both login paths and the one-time boot flow pass on supported systems.
+            </dd>
+          </dl>
+        </details>
+        <p class="pass"><strong>Acceptance check.</strong>
+          Record supported versions, reproducible checks, resource measurements, relay
+          requirements and rollback instructions. A clean uninstall removes host registration
+          and prevents further access. No cloud mailbox or paid backend is part of this
+          release.
+        </p>
+      </li>
+    </ol>
+
+    <h2 id="transport">Choose the media engine with a network test</h2>
+    <p>Rebuild the local feasibility test as a repeatable fixture. Earlier single-machine
+      tests exchanged control messages through a PeerJS-established connection and decoded
+      synthetic H.264 frames from TailRTC. A receiver using a local TURN allocation also
+      worked. Internet reachability, real screen capture and native client parity still need proof.</p>
+    <dl>
+      <dt>Control connection</dt>
+      <dd>Use <a href="https://peerjs.com/client/faq">PeerJS</a> in the browser and an
+        interoperable adapter on native endpoints. Keep the default signaling service
+        configurable. A session must survive a signaling outage while its peer connection
+        remains healthy. For a new connection, retry with a limit and an explicit offline state.</dd>
+      <dt>Media candidates</dt>
+      <dd>Test <a href="https://github.com/LewisOrton/tailremote/blob/v2.4.0/tailrtc/README.md">TailRTC</a>
+        as an optional sender against a general WebRTC transport such as
+        <a href="https://github.com/paullouisageneau/libdatachannel">libdatachannel</a>
+        using identical encoded frames. TailRTC cannot allocate TURN itself. A receiver-supplied
+        relay is one configuration to test. Keep TailRemote’s
+        <a href="https://github.com/LewisOrton/tailremote/blob/v2.4.0/SECURITY.md">Direct Mode HTTP service</a>
+        off the public internet.</dd>
+      <dt>Decision rule</dt>
+      <dd>Try LAN, home-to-cellular, forced <a href="https://webrtc.org/getting-started/turn-server">TURN</a>
+        and blocked access without a relay. For each client record session setup time,
+        first decoded frame, dropped frames, input delay, CPU and disconnect behavior.
+        Inspect the selected route, never just the advertised addresses. If the optional
+        engine cannot carry a required path, use the full WebRTC transport for that path.
+        Do not select an engine on loopback performance alone.</dd>
+    </dl>
+
+    <h2 id="idle">Proposed idle targets</h2>
+    <p>Apply these initial engineering targets to the whole installed host on the first
+      Linux test machine. Revisit them after the first measurement. These are goals for the prototype.</p>
+    <dl class="budgets">
+      <div><dt>Idle memory</dt><dd>≤ 12 MiB total PSS</dd></div>
+      <div><dt>Idle CPU</dt><dd>≤ 0.2% of one core</dd></div>
+      <div><dt>Media worker exit</dt><dd>≤ 5 s after disconnect</dd></div>
+    </dl>
+    <p>Measure after startup with signaling connected and no viewer. Over five quiet
+      minutes, sample proportional set size (PSS) from each process's
+      <a href="https://docs.kernel.org/filesystems/proc.html">smaps_rollup</a>, sum it
+      per sample and report the median. For CPU percentage, multiply total process CPU seconds
+      by 100 and divide by elapsed wall seconds. Record private memory, resident memory and wakeups
+      separately. Include helpers and any tray process.</p>
+    <p>Repeat after ten connect and disconnect cycles. Check that no capture or input
+      worker survives. After a minute at rest, aim for memory within 2 MiB of baseline
+      with no steady growth across cycles.
+      Test offline retry separately. Keep the UI, codecs and capture libraries out of
+      the resident process. Cross-build Linux binaries on the development Mac and verify
+      architecture, checksums and shared libraries before lightweight target smoke tests.</p>
+
+    <h2 id="decisions">Decisions before privileged work</h2>
+    <dl>
+      <dt>Trust and permissions</dt>
+      <dd>Use established libraries and select a reviewed
+        <a href="https://www.rfc-editor.org/rfc/rfc8827.html">identity binding</a>
+        for WebRTC before handling real credentials. Model status, view, input, OS login, enrollment, target
+        selection and restart as separate grants. Reject stale grants on the host.
+        An offline host can enforce a revocation only after it has received it. Show that
+        change as pending until confirmed. Provide local recovery when all owner devices
+        are lost. Derive no permission from a network address.</dd>
+      <dt>Login and local privacy</dt>
+      <dd>The first target uses an Xorg greeter and a Labwc Wayland desktop.
+        Verify a supported greeter and <a href="https://man.archlinux.org/man/pam_conv.3.en">PAM conversation</a>
+        path on an isolated system. An existing session may use a different locker.
+        Make it clear when the physical screen will be visible. Decide the lock-on-disconnect
+        policy for a remotely started session separately from a session already in local use.
+        If no supported integration exists, keep that capability unavailable.</dd>
+      <dt>Boot policy and rollback</dt>
+      <dd>The <a href="https://github.com/smart-boot-menu/sbm-agent">SBM agent</a> is a
+        separate integration dependency. Keep target policy and boot execution with SBM.
+        Never expose raw boot arguments or a remote shell. Test fallback to local login,
+        disabling the host and removing the integration without changing normal boot.
+        Preserve the previous working access method during rollout.</dd>
+    </dl>
+  </main>
+  <footer>Draft for review · <a href="../../README.md">Host overview</a> ·
+    <a href="https://github.com/g-AI-org/g-connect-client">Client repository</a> ·
+    <a href="#top">Back to top</a></footer>
+</body>
+</html>

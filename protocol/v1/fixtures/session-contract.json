@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "description": "Canonical G-Connect v1 session contract test fixtures shared across Rust host, macOS SwiftUI client, and TypeScript web client.",
+  "environment": {
+    "clock_start_ms": 1798100000000,
+    "machine_id": "mach_7f3c91a0e4b2d801",
+    "machine_name": "Linux Workstation",
+    "installation_id": "inst_0123456789abcdef0123456789abcdef",
+    "os_id": "arch",
+    "os_name": "Arch Linux",
+    "boot_id": "boot_11111111-2222-4333-8444-555555555555",
+    "daemon_instance_id": "dmn_aaaa1111bbbb2222",
+    "owner_client_id": "dev_fedcba9876543210fedcba9876543210",
+    "revoked_client_id": "dev_deadbeefcafebabe0011223344556677",
+    "unknown_client_id": "dev_99999999999999999999999999999999",
+    "view_only_client_id": "dev_11223344556677889900aabbccddeeff",
+    "host_dtls_fp": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
+    "client_dtls_fp": "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+  },
+  "scenarios": [
+    {
+      "id": "valid_status_exchange",
+      "title": "Paired owner verifies host and reads locked OS status without unlocking",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "view", "input", "os_login"],
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "status_request",
+        "request_id": "req_status_001",
+        "timestamp_ms": 1798100001000,
+        "payload": {
+          "expected_installation_id": "inst_0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected_outcome": "ok",
+      "expected_response": {
+        "v": 1,
+        "type": "status_response",
+        "request_id": "req_status_001",
+        "timestamp_ms": 1798100001000,
+        "payload": {
+          "machine_id": "mach_7f3c91a0e4b2d801",
+          "machine_name": "Linux Workstation",
+          "installation_id": "inst_0123456789abcdef0123456789abcdef",
+          "os_id": "arch",
+          "os_name": "Arch Linux",
+          "boot_id": "boot_11111111-2222-4333-8444-555555555555",
+          "daemon_instance_id": "dmn_aaaa1111bbbb2222",
+          "lock_state": "locked_greeter",
+          "grant_revision": 3,
+          "effective_grants": ["status", "view", "input", "os_login"],
+          "capabilities": {
+            "desktop_view": true,
+            "desktop_input": true,
+            "os_login": true,
+            "auto_login": false,
+            "sbm_boot_select": false,
+            "graceful_restart": false,
+            "vaapi_h264": true
+          },
+          "active_session_user": null,
+          "media_worker_running": false,
+          "staged_boot_target": null
+        }
+      },
+      "postconditions": {
+        "lock_state": "locked_greeter",
+        "media_worker_running": false
+      }
+    },
+    {
+      "id": "unpaired_client_discloses_no_os",
+      "title": "Unknown client is rejected before any OS details are disclosed",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_99999999999999999999999999999999",
+      "client_grants": [],
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "auth_hello",
+        "request_id": "req_unknown_001",
+        "timestamp_ms": 1798100002000,
+        "payload": {
+          "client_id": "dev_99999999999999999999999999999999",
+          "client_nonce": "bm9uY2VfdW5rbm93bl8wMDAwMDAwMDAwMDAwMDAwMDA",
+          "client_dtls_fp": "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "unknown_client",
+      "must_not_contain_fields": ["os_name", "os_id", "boot_id", "active_session_user"]
+    },
+    {
+      "id": "revoked_client_rejected",
+      "title": "Revoked client cannot read status or request login",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_deadbeefcafebabe0011223344556677",
+      "client_grants": [],
+      "revoked": true,
+      "grant_revision": 4,
+      "request": {
+        "v": 1,
+        "type": "status_request",
+        "request_id": "req_revoked_001",
+        "timestamp_ms": 1798100003000,
+        "payload": {
+          "expected_installation_id": "inst_0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "client_revoked"
+    },
+    {
+      "id": "duplicate_request_rejected",
+      "title": "Replayed request_id in the same boot is rejected",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "view", "input", "os_login"],
+      "grant_revision": 3,
+      "seen_request_ids": ["req_dup_001"],
+      "request": {
+        "v": 1,
+        "type": "login_start",
+        "request_id": "req_dup_001",
+        "timestamp_ms": 1798100004000,
+        "payload": {
+          "installation_id": "inst_0123456789abcdef0123456789abcdef",
+          "boot_id": "boot_11111111-2222-4333-8444-555555555555",
+          "os_user": "alice",
+          "mode": "interactive",
+          "expires_at_ms": 1798100064000
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "duplicate_request"
+    },
+    {
+      "id": "stale_boot_id_rejected",
+      "title": "Login request bound to an older boot_id is rejected",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "view", "input", "os_login"],
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "login_start",
+        "request_id": "req_stale_boot_001",
+        "timestamp_ms": 1798100005000,
+        "payload": {
+          "installation_id": "inst_0123456789abcdef0123456789abcdef",
+          "boot_id": "boot_00000000-0000-4000-8000-000000000000",
+          "os_user": "alice",
+          "mode": "interactive",
+          "expires_at_ms": 1798100065000
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "stale_boot_id"
+    },
+    {
+      "id": "daemon_restart_invalidates_session",
+      "title": "Daemon restart changes daemon_instance_id without claiming a new boot_id",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "view"],
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "media_start",
+        "request_id": "req_dmn_restart_001",
+        "timestamp_ms": 1798100006000,
+        "payload": {
+          "boot_id": "boot_11111111-2222-4333-8444-555555555555",
+          "daemon_instance_id": "dmn_old_instance_0000",
+          "request_input": false
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "daemon_restarted"
+    },
+    {
+      "id": "view_only_rejects_input",
+      "title": "Client with view grant only cannot send keyboard or pointer input",
+      "initial_lock_state": "unlocked",
+      "client_id": "dev_11223344556677889900aabbccddeeff",
+      "client_grants": ["status", "view"],
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "input_event",
+        "request_id": "req_input_denied_001",
+        "timestamp_ms": 1798100007000,
+        "payload": {
+          "kind": "key",
+          "code": 28,
+          "pressed": true
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "permission_denied"
+    },
+    {
+      "id": "guest_cannot_request_login_or_boot",
+      "title": "Temporary guest is strictly blocked from login, enrollment, and boot actions",
+      "initial_lock_state": "unlocked",
+      "is_guest": true,
+      "client_id": "guest_ephemeral_01",
+      "client_grants": ["view", "input"],
+      "grant_revision": 1,
+      "request": {
+        "v": 1,
+        "type": "boot_stage_request",
+        "request_id": "req_guest_boot_001",
+        "timestamp_ms": 1798100008000,
+        "payload": {
+          "target_id": "sbm-recovery",
+          "confirmed": true
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "permission_denied"
+    },
+    {
+      "id": "auto_login_disabled_rejected",
+      "title": "Automatic login fails when not enabled locally even if client requests it",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "view", "input", "os_login", "auto_login"],
+      "local_auto_login_enabled": false,
+      "grant_revision": 3,
+      "request": {
+        "v": 1,
+        "type": "login_start",
+        "request_id": "req_autologin_001",
+        "timestamp_ms": 1798100009000,
+        "payload": {
+          "installation_id": "inst_0123456789abcdef0123456789abcdef",
+          "boot_id": "boot_11111111-2222-4333-8444-555555555555",
+          "os_user": "alice",
+          "mode": "automatic",
+          "expires_at_ms": 1798100069000
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "auto_login_disabled"
+    },
+    {
+      "id": "unsupported_protocol_version_rejected",
+      "title": "Unsupported protocol version is rejected before any privileged step",
+      "initial_lock_state": "locked_greeter",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status"],
+      "grant_revision": 3,
+      "request": {
+        "v": 99,
+        "type": "status_request",
+        "request_id": "req_bad_ver_001",
+        "timestamp_ms": 1798100010000,
+        "payload": {}
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "unsupported_protocol_version"
+    },
+    {
+      "id": "stale_grant_revision_rejected",
+      "title": "Grant update with stale revision is rejected",
+      "initial_lock_state": "unlocked",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "enroll"],
+      "grant_revision": 5,
+      "request": {
+        "v": 1,
+        "type": "grant_update",
+        "request_id": "req_stale_rev_001",
+        "timestamp_ms": 1798100011000,
+        "payload": {
+          "target_client_id": "dev_11223344556677889900aabbccddeeff",
+          "new_revision": 4,
+          "grants": ["status"],
+          "revoke": false
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "stale_grant_revision"
+    },
+    {
+      "id": "sbm_unconfirmed_target_rejected",
+      "title": "Boot staging without explicit confirmation is rejected",
+      "initial_lock_state": "unlocked",
+      "client_id": "dev_fedcba9876543210fedcba9876543210",
+      "client_grants": ["status", "boot_select", "restart"],
+      "grant_revision": 3,
+      "sbm_enabled": true,
+      "request": {
+        "v": 1,
+        "type": "boot_stage_request",
+        "request_id": "req_sbm_unconfirmed_001",
+        "timestamp_ms": 1798100012000,
+        "payload": {
+          "target_id": "sbm-recovery",
+          "confirmed": false
+        }
+      },
+      "expected_outcome": "error",
+      "expected_error_code": "permission_denied"
+    }
+  ]
+}

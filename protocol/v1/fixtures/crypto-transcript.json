@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "description": "Cross-platform ECDSA P-256 + DTLS channel-binding test vector verifying identical signing/verification across Rust p256, Swift CryptoKit, and Web Crypto API.",
+  "algorithm": "ecdsa-p256-sha256",
+  "transcript_fields": {
+    "role": "client",
+    "session_id": "sess_0123456789abcdef",
+    "client_id": "dev_test_vector",
+    "host_id": "inst_test_vector",
+    "client_nonce": "Y2xpZW50X25vbmNlXzAwMDAwMDAwMDAwMDAwMDAwMDA",
+    "host_nonce": "aG9zdF9ub25jZV8wMDAwMDAwMDAwMDAwMDAwMDAwMDA",
+    "client_dtls_fp": "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00",
+    "host_dtls_fp": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+  },
+  "canonical_transcript": "g-connect/v1/auth\nrole=client\nsession_id=sess_0123456789abcdef\nclient_id=dev_test_vector\nhost_id=inst_test_vector\nclient_nonce=Y2xpZW50X25vbmNlXzAwMDAwMDAwMDAwMDAwMDAwMDA\nhost_nonce=aG9zdF9ub25jZV8wMDAwMDAwMDAwMDAwMDAwMDAwMDA\nclient_dtls_fp=11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\nhost_dtls_fp=AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+}

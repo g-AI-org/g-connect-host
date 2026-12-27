@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://g-connect.g-ai.org/protocol/v1/messages.schema.json",
+  "title": "G-Connect Protocol v1 Message Envelope",
+  "type": "object",
+  "required": ["v", "type", "request_id", "timestamp_ms"],
+  "properties": {
+    "v": {
+      "type": "integer",
+      "const": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "auth_hello",
+        "auth_challenge",
+        "auth_verify",
+        "auth_ok",
+        "guest_hello",
+        "guest_pending",
+        "guest_decision",
+        "status_request",
+        "status_response",
+        "grant_update",
+        "grant_ack",
+        "media_start",
+        "media_offer",
+        "media_answer",
+        "media_candidate",
+        "media_ready",
+        "media_stop",
+        "input_event",
+        "login_start",
+        "login_prompt",
+        "login_response",
+        "login_cancel",
+        "login_result",
+        "boot_targets_request",
+        "boot_targets_response",
+        "boot_stage_request",
+        "boot_stage_response",
+        "boot_cancel_request",
+        "boot_cancel_response",
+        "restart_request",
+        "restart_response",
+        "ping",
+        "pong",
+        "error"
+      ]
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "timestamp_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "Grant": {
+      "type": "string",
+      "enum": [
+        "status",
+        "view",
+        "input",
+        "os_login",
+        "auto_login",
+        "enroll",
+        "boot_select",
+        "restart"
+      ]
+    },
+    "LockState": {
+      "type": "string",
+      "enum": [
+        "unlocked",
+        "locked_greeter",
+        "locked_session",
+        "recovery"
+      ]
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "unsupported_protocol_version",
+        "unauthenticated",
+        "unknown_client",
+        "invalid_signature",
+        "channel_binding_mismatch",
+        "host_identity_changed",
+        "client_revoked",
+        "stale_grant_revision",
+        "permission_denied",
+        "duplicate_request",
+        "stale_boot_id",
+        "daemon_restarted",
+        "invitation_invalid",
+        "invitation_expired",
+        "invitation_consumed",
+        "invitation_rate_limited",
+        "guest_declined",
+        "session_locked",
+        "local_login_preempted",
+        "auto_login_disabled",
+        "login_failed",
+        "login_cancelled",
+        "capability_unavailable",
+        "boot_target_not_allowed",
+        "restart_inhibited",
+        "boot_mismatch",
+        "signaling_unavailable",
+        "relay_required"
+      ]
+    },
+    "Capabilities": {
+      "type": "object",
+      "required": [
+        "desktop_view",
+        "desktop_input",
+        "os_login",
+        "auto_login",
+        "sbm_boot_select",
+        "graceful_restart",
+        "vaapi_h264"
+      ],
+      "properties": {
+        "desktop_view": { "type": "boolean" },
+        "desktop_input": { "type": "boolean" },
+        "os_login": { "type": "boolean" },
+        "auto_login": { "type": "boolean" },
+        "sbm_boot_select": { "type": "boolean" },
+        "graceful_restart": { "type": "boolean" },
+        "vaapi_h264": { "type": "boolean" }
+      }
+    },
+    "StatusPayload": {
+      "type": "object",
+      "required": [
+        "machine_id",
+        "machine_name",
+        "installation_id",
+        "os_id",
+        "os_name",
+        "boot_id",
+        "daemon_instance_id",
+        "lock_state",
+        "grant_revision",
+        "effective_grants",
+        "capabilities",
+        "active_session_user",
+        "media_worker_running",
+        "staged_boot_target"
+      ],
+      "properties": {
+        "machine_id": { "type": "string" },
+        "machine_name": { "type": "string" },
+        "installation_id": { "type": "string" },
+        "os_id": { "type": "string" },
+        "os_name": { "type": "string" },
+        "boot_id": { "type": "string" },
+        "daemon_instance_id": { "type": "string" },
+        "lock_state": { "$ref": "#/$defs/LockState" },
+        "grant_revision": { "type": "integer", "minimum": 1 },
+        "effective_grants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Grant" }
+        },
+        "capabilities": { "$ref": "#/$defs/Capabilities" },
+        "active_session_user": { "type": ["string", "null"] },
+        "media_worker_running": { "type": "boolean" },
+        "staged_boot_target": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
