@@ -1,10 +1,14 @@
-g-licence
+g-licence Version 1.0
 
 The original software and documentation in this project are licensed under
-the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
-The complete license is in LICENSE.
+g-licence Version 1.0 (see LICENSE), a source-available copyleft license.
 
-COMMERCIAL_LICENSE.md describes a voluntary invitation to contact the
-maintainers. It adds no conditions to the license.
+Free use (with share-alike and network source-sharing obligations) is permitted
+ONLY for non-commercial use and commercial use earning US$1,000 per month or
+less (US$12,000 per rolling 12 months).
+
+A separate written Commercial License is REQUIRED for commercial use exceeding
+US$1,000 per month, or for any proprietary/closed-source use at any revenue
+level. See COMMERCIAL_LICENSE.md.
 
 Third-party material retains its own licensing terms and notices.

@@ -67,6 +67,8 @@ or G-Connect account server is required. An optional cloud service is deferred.
 
 ## License
 
-This project uses [g-licence](https://github.com/g-AI-org/g-licence/tree/577228965a57c1b1e7edf561ed33ebb347a80cdc).
-The [notice](NOTICE) applies [AGPL-3.0-only](LICENSE) to original work.
-The [commercial policy](COMMERCIAL_LICENSE.md) is voluntary.
+This project uses [g-licence v1.0](https://github.com/g-AI-org/g-licence/tree/b0079c45ae99c91404f7150a8da6b69bc40abb4b)
+([LICENSE](LICENSE), [NOTICE](NOTICE)): free with share-alike and network source
+sharing for non-commercial use and revenue up to US$1,000/month. A separate
+[Commercial License](COMMERCIAL_LICENSE.md) is required above US$1,000/month or
+for closed-source use.
